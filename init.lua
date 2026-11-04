@@ -2,6 +2,7 @@
 package.path = hs.configdir .. "/?.lua;" .. hs.configdir .. "/?/init.lua;" .. package.path
 
 require("modules.inputsource_aurora")
+require("modules.secure_input_indicator")
 
 -- Hammerspoon reload
 hs.hotkey.bind({"option", "cmd"}, "r", hs.reload)
