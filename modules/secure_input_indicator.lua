@@ -1,8 +1,10 @@
--- Secure Input이 켜져 있으면 메뉴 막대에 빨간 SECURE 라벨을 표시한다.
+-- Secure Input이 켜져 있으면 메뉴 막대에 SECURE:ON 라벨을 표시하고, 꺼지면 SECURE:OFF를 잠깐 보여 준 뒤 지운다.
 -- Secure Input 중에는 수식키 없는 hotkey(F13/F14 모드)가 동작하지 않는다.
 local M = {}
 
-local POLL_SECONDS = 2
+local POLL_SECONDS = 1.2
+local HOLDER_POLL_SECONDS = 2
+local OFF_LABEL_SECONDS = 1.5
 local FOCUS_DELAY_SECONDS = 0.5
 
 local function holder_pid()
@@ -62,22 +64,22 @@ local function build_menu()
 end
 
 -- 눈에 잘 띄도록 색이 고정된 이미지로 그린다.
-local function build_icon()
-    local canvas = hs.canvas.new({ x = 0, y = 0, w = 56, h = 18 })
+local function build_icon(text, background)
+    local canvas = hs.canvas.new({ x = 0, y = 0, w = 76, h = 18 })
     canvas[1] = {
         type = "rectangle",
         action = "fill",
-        fillColor = { red = 0.85, green = 0.1, blue = 0.1, alpha = 1 },
+        fillColor = background,
         roundedRectRadii = { xRadius = 4, yRadius = 4 },
     }
     canvas[2] = {
         type = "text",
-        text = "SECURE",
+        text = text,
         textColor = { white = 1, alpha = 1 },
         textFont = ".AppleSystemUIFontBold",
         textSize = 11,
         textAlignment = "center",
-        frame = { x = 0, y = 2, w = 56, h = 16 },
+        frame = { x = 0, y = 2, w = 76, h = 16 },
     }
     local image = canvas:imageFromCanvas()
     canvas:delete()
@@ -85,36 +87,62 @@ local function build_icon()
 end
 
 M.menubar = hs.menubar.new(false)
-M.popup = hs.menubar.new(false)
-M.icon = build_icon()
+M.onIcon = build_icon("SECURE:ON", { red = 0.85, green = 0.1, blue = 0.1, alpha = 1 })
+M.offIcon = build_icon("SECURE:OFF", { white = 0.45, alpha = 1 })
 
-local refresh
-
--- 라벨은 실제 상태를 그대로 따른다. 팝업은 별도 객체라 라벨이 사라져도 닫히지 않고, 닫히면 바로 상태를 다시 본다.
-local function show_menu()
-    local frame = M.menubar:frame()
-    M.popup:setMenu(build_menu())
-    M.popup:popupMenu({ x = frame.x, y = frame.y + frame.h })
-    refresh()
+local function show_on()
+    if M.hideTimer then
+        M.hideTimer:stop()
+        M.hideTimer = nil
+    end
+    if M.state == "on" then
+        return
+    end
+    -- 메뉴 막대에 다시 넣으면 이전 설정이 남지 않으므로 매번 다시 적용한다.
+    if not M.menubar:isInMenuBar() then
+        M.menubar:returnToMenuBar()
+    end
+    M.menubar:setIcon(M.onIcon, false)
+    M.menubar:setTooltip("Secure Input 켜짐: F13/F14 모드가 동작하지 않습니다")
+    M.menubar:setMenu(build_menu)
+    M.state = "on"
 end
 
-refresh = function()
-    local enabled = hs.eventtap.isSecureInputEnabled()
-    M.holder = enabled and holder_pid() or nil
-    if enabled ~= M.menubar:isInMenuBar() then
-        if enabled then
-            M.menubar:returnToMenuBar()
-            -- 메뉴 막대에 다시 넣으면 이전 설정이 남지 않으므로 매번 다시 적용한다.
-            M.menubar:setIcon(M.icon, false)
-            M.menubar:setTooltip("Secure Input 켜짐: F13/F14 모드가 동작하지 않습니다")
-            M.menubar:setClickCallback(show_menu)
-        else
-            M.menubar:removeFromMenuBar()
+-- 메뉴는 라벨에 붙어 있어, 라벨이 사라지면 함께 닫힌다.
+local function show_off()
+    if M.state ~= "on" then
+        return
+    end
+    M.menubar:setIcon(M.offIcon, false)
+    M.menubar:setTooltip("Secure Input 꺼짐")
+    M.state = "off"
+    M.hideTimer = hs.timer.doAfter(OFF_LABEL_SECONDS, function()
+        M.menubar:removeFromMenuBar()
+        M.state = nil
+        M.hideTimer = nil
+    end)
+end
+
+local function refresh()
+    if hs.eventtap.isSecureInputEnabled() then
+        if not M.holder then
+            M.holder = holder_pid()
         end
+        show_on()
+    else
+        M.holder = nil
+        show_off()
     end
 end
 
 M.timer = hs.timer.doEvery(POLL_SECONDS, refresh)
+
+-- 폴링 사이에 다른 앱으로 넘어가면 꺼진 순간이 보이지 않으므로, 켜져 있는 동안 점유 앱을 다시 확인한다.
+M.holderTimer = hs.timer.doEvery(HOLDER_POLL_SECONDS, function()
+    if hs.eventtap.isSecureInputEnabled() then
+        M.holder = holder_pid() or M.holder
+    end
+end)
 refresh()
 
 return M
