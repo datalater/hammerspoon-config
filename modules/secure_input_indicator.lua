@@ -19,16 +19,15 @@ local function describe(pid)
 end
 
 -- 잡고 있는 앱을 잠깐 앞으로 가져와 스스로 해제하게 한 뒤 원래 앱으로 돌아온다.
-local function dismiss()
-    local pid = holder_pid()
-    if not pid then
-        hs.alert.show("Secure Input이 켜져 있지 않습니다.")
-        return
-    end
-
+local function dismiss(pid)
     local front = hs.application.frontmostApplication()
     if front:pid() == pid then
         hs.alert.show(describe(pid) .. "이(가) 맨 앞에 있어 해제할 수 없습니다.\n다른 앱으로 전환하세요.")
+        return
+    end
+
+    if not holder_pid() then
+        hs.alert.show("Secure Input이 이미 해제되었습니다.")
         return
     end
 
@@ -52,12 +51,13 @@ local function dismiss()
     end)
 end
 
+-- 메뉴를 열면 Secure Input이 꺼진 것으로 보일 수 있어, 폴링 때 잡아 둔 점유 앱을 쓴다.
 local function build_menu()
-    local pid = holder_pid()
+    local pid = M.holder
     return {
-        { title = pid and ("점유: " .. describe(pid)) or "Secure Input 꺼짐", disabled = true },
+        { title = pid and ("점유: " .. describe(pid)) or "점유 앱을 찾지 못했습니다", disabled = true },
         { title = "-" },
-        { title = "해제 시도", fn = dismiss, disabled = not pid },
+        { title = "해제 시도", fn = function() dismiss(pid) end, disabled = not pid },
     }
 end
 
@@ -85,17 +85,29 @@ local function build_icon()
 end
 
 M.menubar = hs.menubar.new(false)
+M.popup = hs.menubar.new(false)
 M.icon = build_icon()
 
-local function refresh()
+local refresh
+
+-- 라벨은 실제 상태를 그대로 따른다. 팝업은 별도 객체라 라벨이 사라져도 닫히지 않고, 닫히면 바로 상태를 다시 본다.
+local function show_menu()
+    local frame = M.menubar:frame()
+    M.popup:setMenu(build_menu())
+    M.popup:popupMenu({ x = frame.x, y = frame.y + frame.h })
+    refresh()
+end
+
+refresh = function()
     local enabled = hs.eventtap.isSecureInputEnabled()
+    M.holder = enabled and holder_pid() or nil
     if enabled ~= M.menubar:isInMenuBar() then
         if enabled then
             M.menubar:returnToMenuBar()
             -- 메뉴 막대에 다시 넣으면 이전 설정이 남지 않으므로 매번 다시 적용한다.
             M.menubar:setIcon(M.icon, false)
             M.menubar:setTooltip("Secure Input 켜짐: F13/F14 모드가 동작하지 않습니다")
-            M.menubar:setMenu(build_menu)
+            M.menubar:setClickCallback(show_menu)
         else
             M.menubar:removeFromMenuBar()
         end
