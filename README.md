@@ -6,6 +6,7 @@
   - [특정 창만 바인딩하기 (windowTitle)](#특정-창만-바인딩하기-windowtitle)
 - [pull](#pull)
   - [bundleID 찾는 법](#bundleid-찾는-법)
+- [Console로 임시 단축키 테스트하기](#console로-임시-단축키-테스트하기)
 - [Misc](#misc)
 - [📚 함께 읽기](#-함께-읽기)
 
@@ -118,6 +119,19 @@ defaults read "/Applications/ChatGPT Atlas.app/Contents/Info" CFBundleIdentifier
 ```
 
 3. App Store나 iOS 앱처럼 특이한 설치 경로라면 `mdls -name kMDItemCFBundleIdentifier /경로/앱이름.app` 으로 Spotlight 메타데이터에서 확인할 수도 있습니다.
+
+## Console로 임시 단축키 테스트하기
+
+단축키가 동작하는지 확인할 때는 `init.lua`를 고치지 않고 Console에서 임시로 등록해 볼 수 있습니다. 메뉴 막대의 Hammerspoon 아이콘에서 Console을 열고 아래 코드를 입력합니다.
+
+```lua
+hs.hotkey.bind({"cmd", "alt"}, "t", function() hs.alert.show("A: cmd+opt+t") end)
+hs.hotkey.bind({"cmd", "alt"}, "f13", function() hs.alert.show("B: cmd+opt+f13") end)
+```
+
+단축키를 눌러 알림이 뜨면 Hammerspoon까지 키가 전달된 것입니다.
+
+임시 단축키는 설정을 다시 불러오면(`Cmd+Opt+R`) 사라지므로 따로 지울 필요가 없습니다. 같은 이유로, 테스트가 끝나기 전에는 다시 불러오지 않아야 합니다.
 
 ## Misc
 
