@@ -57,6 +57,7 @@ end
 local function build_menu()
     local pid = M.holder
     return {
+        { title = "Secure Event Input " .. (M.state == "on" and "켜짐" or "꺼짐"), disabled = true },
         { title = pid and ("점유: " .. describe(pid)) or "점유 앱을 찾지 못했습니다", disabled = true },
         { title = "-" },
         { title = "해제 시도", fn = function() dismiss(pid) end, disabled = not pid },
@@ -103,7 +104,7 @@ local function show_on()
         M.menubar:returnToMenuBar()
     end
     M.menubar:setIcon(M.onIcon, false)
-    M.menubar:setTooltip("Secure Input 켜짐: F13/F14 모드가 동작하지 않습니다")
+    M.menubar:setTooltip("Secure Event Input 켜짐: F13/F14 모드가 동작하지 않습니다")
     M.menubar:setMenu(build_menu)
     M.state = "on"
 end
@@ -114,7 +115,7 @@ local function show_off()
         return
     end
     M.menubar:setIcon(M.offIcon, false)
-    M.menubar:setTooltip("Secure Input 꺼짐")
+    M.menubar:setTooltip("Secure Event Input 꺼짐")
     M.state = "off"
     M.hideTimer = hs.timer.doAfter(OFF_LABEL_SECONDS, function()
         M.menubar:removeFromMenuBar()
