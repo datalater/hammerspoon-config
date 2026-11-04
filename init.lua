@@ -90,7 +90,7 @@ do -- app manager
     mode:bind({"shift"}, "c", app_man:toggle("Google Chrome Beta"))
     mode:bind({}, "d", app_man:toggle("Discord"))
     mode:bind({"shift"}, "d", app_man:toggle("Docker"))
-    mode:bind({}, "e", app_man:toggle("Microsoft Edge"))
+    mode:bind({}, "e", app_man:toggle("Herdr"))
     mode:bind({}, "f", app_man:toggle("Finder"))
     mode:bind({"shift"}, "f", app_man:toggle("Figma"))
     mode:bind({"control", "shift"}, "f", app_man:toggle("Firefox"))
