@@ -39,7 +39,7 @@ function obj:toggle(name)
             local focused = hs.window.focusedWindow()
             if focused and front:name() == target.name
                 and string.find(focused:title() or "", target.windowTitle, 1, true) then
-                return front:hide()
+                return focused:minimize()
             end
 
             local app = hs.application.get(target.name)
