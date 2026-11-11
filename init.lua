@@ -62,19 +62,10 @@ do -- input source switcher
     end)
 end
 
-do -- input source toggle between English and Korean with F19(karabiner binding tab to f19)
-    hs.hotkey.bind({}, "f19", function()
-        local current = hs.keycodes.currentSourceID()
-        local inputEnglish = "com.apple.keylayout.ABC"
-        local inputKorean = "com.apple.inputmethod.Korean.2SetKorean"
-        
-        if current == inputEnglish then
-            hs.keycodes.currentSourceID(inputKorean)
-        else
-            hs.keycodes.currentSourceID(inputEnglish)
-        end
-    end)
-end
+-- 한영 전환(F19)은 Hammerspoon이 처리하지 않는다.
+-- Karabiner가 caps_lock을 F19로 보내고, macOS 시스템 단축키 "이전 입력 소스 선택"이 F19를 받는다.
+-- hs.keycodes.currentSourceID()로 한글 입력기로 전환하면 메뉴바만 바뀌고 실제 입력은 영문으로 남는 macOS 버그가 있다.
+-- 여기에 F19를 바인딩하면 Hammerspoon이 키를 가로채 시스템 단축키가 동작하지 않는다.
 
 do -- app manager
     local app_man = require("modules.appman")
