@@ -63,8 +63,9 @@ function draw_rectangle(target_draw, screen, offset, width, fill_color)
     local screeng = screen:fullFrame()
     local screen_frame_height = screen:frame().y
     local screen_full_frame_height = screeng.y
-    local height_delta = screen_frame_height - screen_full_frame_height
-    local height = screen:frame().y
+    -- frame().y는 전체 좌표계 기준 절대 좌표이므로, 메뉴바 높이는 fullFrame().y와의 차이로 구해야 한다.
+    -- (주 모니터는 fullFrame().y == 0 이라 우연히 맞지만, 보조 모니터는 y 오프셋만큼 더 길어진다)
+    local height = screen_frame_height - screen_full_frame_height
 
     target_draw:setSize(hs.geometry.rect(screeng.x + offset, screen_full_frame_height, width, height))
     target_draw:setTopLeft(hs.geometry.point(screeng.x + offset, screen_full_frame_height))
