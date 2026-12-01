@@ -4,6 +4,16 @@ package.path = hs.configdir .. "/?.lua;" .. hs.configdir .. "/?/init.lua;" .. pa
 require("modules.inputsource_aurora")
 require("modules.secure_input_indicator")
 
+-- 한영 전환(F19)은 Hammerspoon이 처리하지 않는다.
+-- Karabiner가 caps_lock을 F19로 보내고, macOS 시스템 단축키 "이전 입력 소스 선택"이 F19를 받는다.
+-- hs.keycodes.currentSourceID()로 한글 입력기로 전환하면 메뉴바만 바뀌고 실제 입력은 영문으로 남는 macOS 버그가 있다.
+-- 여기에 F19를 바인딩하면 Hammerspoon이 키를 가로채 시스템 단축키가 동작하지 않는다.
+--
+-- F19를 "이전 입력 소스 선택"에 할당하는 일은 아래 모듈이 Hammerspoon을 시작할 때마다 확인하고, 다르면 맞춘다.
+-- 자동 설정이 실패하면 GUI로 직접 설정한다: 시스템 설정 → 키보드 → 키보드 단축키 → 입력 소스.
+-- 화면 캡처는 input-source.md 참고. 바로 반영되지 않으면 로그아웃 후 다시 로그인한다.
+require("modules.input_source_hotkey").ensure()
+
 -- Hammerspoon reload
 hs.hotkey.bind({"option", "cmd"}, "r", hs.reload)
 
@@ -61,20 +71,6 @@ do -- input source switcher
         hs.alert.show(hs.keycodes.currentSourceID())
     end)
 end
-
--- 한영 전환(F19)은 Hammerspoon이 처리하지 않는다.
--- Karabiner가 caps_lock을 F19로 보내고, macOS 시스템 단축키 "이전 입력 소스 선택"이 F19를 받는다.
--- hs.keycodes.currentSourceID()로 한글 입력기로 전환하면 메뉴바만 바뀌고 실제 입력은 영문으로 남는 macOS 버그가 있다.
--- 여기에 F19를 바인딩하면 Hammerspoon이 키를 가로채 시스템 단축키가 동작하지 않는다.
---
--- 새 기기에서는 F19를 "이전 입력 소스 선택"에 할당해야 한다. 방법은 두 가지다.
--- 1. GUI: 시스템 설정 → 키보드 → 키보드 단축키 → 입력 소스. 화면 캡처는 input-source.md 참고.
--- 2. 터미널: 아래 두 명령을 붙여 넣는다. 결과는 1번 캡처와 같은 상태가 된다.
---    바로 반영되지 않으면 로그아웃 후 다시 로그인한다.
---[[
-defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 60 "<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>65535</integer><integer>80</integer><integer>8388608</integer></array><key>type</key><string>standard</string></dict></dict>"
-/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
-]]
 
 do -- app manager
     local app_man = require("modules.appman")
